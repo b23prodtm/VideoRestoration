@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Film Restoration - Restaurez vos films Super 8</title>
+    
+    <!-- Fonts: Serif moderne + Sans épuré -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (via CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Icons (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        * {
+            --color-primary: #1a1a2e;
+            --color-accent: #ff6b35;
+            --color-accent-light: #f7931e;
+            --color-success: #2ecc71;
+            --color-bg: #f8f9fa;
+            --color-border: #e0e0e0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f8f9fa 0%, #f0f1f3 100%);
+            color: #333;
+        }
+
+        .font-display {
+            font-family: 'Playfair Display', serif;
+            font-weight: 900;
+            letter-spacing: -2px;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Gradient accent */
+        .gradient-accent {
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Card premium */
+        .card-premium {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 10px 40px rgba(0,0,0,0.08);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card-premium:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.12);
+            border-color: #ff6b35;
+        }
+
+        /* Upload zone */
+        .upload-zone {
+            border: 2px dashed #e0e0e0;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, rgba(255,107,53,0.02) 0%, rgba(247,147,30,0.02) 100%);
+        }
+
+        .upload-zone.active {
+            border-color: #ff6b35;
+            background: linear-gradient(135deg, rgba(255,107,53,0.08) 0%, rgba(247,147,30,0.08) 100%);
+            transform: scale(1.02);
+        }
+
+        .upload-zone:hover {
+            border-color: #ff6b35;
+            background: linear-gradient(135deg, rgba(255,107,53,0.05) 0%, rgba(247,147,30,0.05) 100%);
+        }
+
+        /* Progress bar */
+        .progress-bar {
+            height: 8px;
+            background: #f0f0f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b35 0%, #f7931e 100%);
+            border-radius: 999px;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 20px rgba(255,107,53,0.5);
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(255,107,53,0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #ff6b35;
+            border: 2px solid #ff6b35;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            background: #ff6b35;
+            color: white;
+        }
+
+        /* Status badges */
+        .status-badge {
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .status-queued {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-processing {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .status-completed {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-failed {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% {
+                box-shadow: 0 0 20px rgba(255,107,53,0.4);
+            }
+            50% {
+                box-shadow: 0 0 40px rgba(255,107,53,0.6);
+            }
+        }
+
+        .animate-fadeInUp {
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+
+        .animate-slideIn {
+            animation: slideIn 0.6s ease-out forwards;
+        }
+
+        .animate-pulse-glow {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        /* Stagger animations */
+        .stagger-1 { animation-delay: 0.1s; }
+        .stagger-2 { animation-delay: 0.2s; }
+        .stagger-3 { animation-delay: 0.3s; }
+        .stagger-4 { animation-delay: 0.4s; }
+
+        /* Sharing buttons grid */
+        .share-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .share-btn {
+            padding: 12px;
+            border-radius: 8px;
+            border: 2px solid #f0f0f0;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #666;
+        }
+
+        .share-btn:hover {
+            border-color: #ff6b35;
+            background: #fff9f5;
+            transform: translateY(-4px);
+        }
+
+        .share-btn.google-drive {
+            color: #1f2937;
+        }
+
+        .share-btn.mega {
+            color: #ff6b35;
+        }
+
+        .share-btn.twitter {
+            color: #1da1f2;
+        }
+
+        .share-btn.facebook {
+            color: #1877f2;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        /* Info boxes */
+        .info-box {
+            background: linear-gradient(135deg, rgba(255,107,53,0.05) 0%, rgba(247,147,30,0.05) 100%);
+            border-left: 4px solid #ff6b35;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #555;
+            margin: 16px 0;
+        }
+
+        /* Stats */
+        .stat-card {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: 700;
+            color: #ff6b35;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header / Navigation -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-100">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <svg width="32" height="32" viewBox="0 0 32 32" class="animate-slideIn">
+                    <defs>
+                        <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#ff6b35;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#f7931e;stop-opacity:1" />
+                        </linearGradient>
+                    </defs>
+                    <rect x="4" y="4" width="24" height="24" rx="4" fill="url(#grad1)"/>
+                    <circle cx="16" cy="16" r="8" fill="white" opacity="0.2"/>
+                </svg>
+                <h1 class="text-2xl font-display gradient-accent">FilmRestore</h1>
+            </div>
+            <nav class="hidden md:flex gap-6">
+                <a href="#features" class="text-sm text-gray-600 hover:text-orange-600 transition">Fonctionnalités</a>
+                <a href="#how-it-works" class="text-sm text-gray-600 hover:text-orange-600 transition">Comment ça marche</a>
+                <a href="#faq" class="text-sm text-gray-600 hover:text-orange-600 transition">FAQ</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="max-w-6xl mx-auto px-4 py-8">
+
+        <!-- Hero Section -->
+        <section class="text-center mb-12 animate-fadeInUp">
+            <h2 class="text-5xl md:text-6xl font-display mb-6 animate-fadeInUp stagger-1">
+                Restaurez vos films <br/><span class="gradient-accent">Super 8</span>
+            </h2>
+            <p class="text-xl text-gray-600 max-w-2xl mx-auto mb-8 animate-fadeInUp stagger-2">
+                Technologie IA dernière génération • Upscaling 4× neural • Défloutage intelligent
+            </p>
+            <div class="flex flex-wrap gap-4 justify-center animate-fadeInUp stagger-3">
+                <span class="flex items-center gap-2 text-sm text-gray-600">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    RealESRGAN x4
+                </span>
+                <span class="flex items-center gap-2 text-sm text-gray-600">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    FSR 3 Post-Processing
+                </span>
+                <span class="flex items-center gap-2 text-sm text-gray-600">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    GPU Optimisé
+                </span>
+            </div>
+        </section>
+
+        <!-- Upload Form Section -->
+        <section class="card-premium p-8 mb-12 animate-fadeInUp stagger-2">
+            <div id="uploadForm">
+                <!-- Upload Zone -->
+                <div class="mb-8">
+                    <label class="block text-sm font-semibold text-gray-800 mb-4">Sélectionnez votre film</label>
+                    <div class="upload-zone" id="uploadZone">
+                        <div class="flex flex-col items-center gap-3">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-gray-400">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            <div>
+                                <p class="font-semibold text-gray-700">Déposez votre vidéo ici</p>
+                                <p class="text-sm text-gray-500 mt-2">ou cliquez pour parcourir (MP4, MOV, AVI, MKV)</p>
+                            </div>
+                            <input type="file" id="fileInput" accept="video/*" class="hidden">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Options -->
+                <div class="grid md:grid-cols-2 gap-6 mb-8 pb-8 border-b">
+                    <div class="flex items-start gap-4">
+                        <input type="checkbox" id="enableFsr3" checked class="w-5 h-5 mt-1 text-orange-600 cursor-pointer">
+                        <div>
+                            <label for="enableFsr3" class="font-semibold text-gray-800 cursor-pointer block">
+                                FSR 3 Post-Processing
+                            </label>
+                            <p class="text-sm text-gray-500 mt-1">Améliore contraste et détails</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-4">
+                        <input type="checkbox" id="scheduleNightly" class="w-5 h-5 mt-1 text-orange-600 cursor-pointer">
+                        <div>
+                            <label for="scheduleNightly" class="font-semibold text-gray-800 cursor-pointer block">
+                                Batch nocturne (23:00)
+                            </label>
+                            <p class="text-sm text-gray-500 mt-1">Traitement automatisé la nuit</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- File info / Progress -->
+                <div id="fileInfo" class="hidden mb-6">
+                    <div class="flex items-start justify-between mb-4">
+                        <div>
+                            <p class="font-semibold text-gray-800" id="fileName">-</p>
+                            <p class="text-sm text-gray-500 mt-1" id="fileSize">-</p>
+                        </div>
+                        <button class="text-gray-400 hover:text-gray-600 text-2xl leading-none" id="clearFile">&times;</button>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button class="btn-primary w-full py-3 text-lg mb-4" id="submitBtn" style="display: none;">
+                    <span id="submitText">Restaurer votre film</span>
+                    <span id="submitSpinner" class="hidden">⏳ Traitement...</span>
+                </button>
+
+                <div class="info-box">
+                    ⚡ Estimation : ~5-10 min/GB selon résolution. Batch nocturne : traitement programmé 23:00-06:00
+                </div>
+            </div>
+
+            <!-- Processing State -->
+            <div id="processingState" class="hidden">
+                <div class="text-center mb-8">
+                    <div class="inline-block relative w-16 h-16 mb-6">
+                        <div class="absolute inset-0 rounded-full border-4 border-gray-200"></div>
+                        <div class="absolute inset-0 rounded-full border-4 border-transparent border-t-orange-600 animate-spin"></div>
+                    </div>
+                    <h3 class="text-2xl font-display mb-2">Restauration en cours</h3>
+                    <p class="text-gray-600 mb-6" id="processingMessage">Upscaling neural 4× + défloutage...</p>
+                </div>
+
+                <!-- Progress Info -->
+                <div class="bg-gray-50 p-6 rounded-lg mb-6 space-y-4">
+                    <div class="flex justify-between items-center">
+                        <span class="font-semibold text-gray-700" id="progressLabel">0%</span>
+                        <span class="text-sm text-gray-500" id="timeRemaining">--:--</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-4 text-center pt-4 border-t">
+                        <div class="stat-card">
+                            <div class="stat-number" id="framesProcessed">0</div>
+                            <div class="stat-label">Frames</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="totalFrames">-</div>
+                            <div class="stat-label">Total</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="speedFps">0</div>
+                            <div class="stat-label">FPS</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    💡 Votre navigateur peut être fermé. Utilisez l'ID de job pour vérifier le statut plus tard.
+                </div>
+
+                <div class="mt-6 p-4 bg-blue-50 border-l-4 border-blue-500 rounded">
+                    <p class="text-sm font-mono text-gray-700">
+                        Job ID: <span id="jobIdDisplay" class="font-semibold">-</span>
+                        <button class="ml-4 text-xs text-blue-600 hover:text-blue-800 font-semibold" id="copyJobId">Copier</button>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Completed State -->
+            <div id="completedState" class="hidden">
+                <div class="text-center mb-8">
+                    <div class="inline-block w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-6">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#2ecc71" stroke-width="3">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    </div>
+                    <h3 class="text-3xl font-display mb-2 gradient-accent">Restauration réussie ! 🎬</h3>
+                    <p class="text-gray-600 mb-6">Votre film a été upscalé et amélioré avec succès</p>
+                </div>
+
+                <!-- Download Section -->
+                <div class="bg-gradient-to-br from-orange-50 to-amber-50 p-8 rounded-lg mb-8 border border-orange-200">
+                    <h4 class="font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        Télécharger votre film restauré
+                    </h4>
+                    <button class="btn-primary w-full py-3" id="downloadBtn">
+                        Télécharger (MP4 4K)
+                    </button>
+                </div>
+
+                <!-- Share Section -->
+                <div class="mb-8">
+                    <h4 class="font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="18" cy="5" r="3"></circle>
+                            <circle cx="6" cy="12" r="3"></circle>
+                            <circle cx="18" cy="19" r="3"></circle>
+                            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                        </svg>
+                        Partager votre restauration
+                    </h4>
+
+                    <div class="share-grid">
+                        <!-- Google Drive -->
+                        <button class="share-btn google-drive" id="shareDrive" title="Google Drive">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M7.71,4.71L6.29,6.1A6,6,0,0,0,12,22h8a6,6,0,0,0,6-6V9.5A6.5,6.5,0,0,0,19.5,3h-10A6,6,0,0,0,7.71,4.71ZM14,18H12V6h2Z" opacity="0.5"/>
+                                <path d="M12,22a6,6,0,0,1-6-6V12h4v4h2V12h4a6,6,0,0,1,6,6Z" fill="currentColor"/>
+                            </svg>
+                            Google Drive
+                        </button>
+
+                        <!-- Mega -->
+                        <button class="share-btn mega" id="shareMega" title="Mega">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+                                <rect x="3" y="3" width="7" height="7"/>
+                                <rect x="14" y="3" width="7" height="7"/>
+                                <rect x="3" y="14" width="7" height="7"/>
+                                <polygon points="17,14 21,14 19,18 21,22 17,22 15,18"/>
+                            </svg>
+                            Mega
+                        </button>
+
+                        <!-- Twitter / X -->
+                        <button class="share-btn twitter" id="shareTwitter" title="Twitter/X">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24h-6.654l-5.207-6.807-5.979 6.807H2.156l7.73-8.835L1.126 2.25h6.84l4.713 6.231 5.429-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117Z"/>
+                            </svg>
+                            Twitter/X
+                        </button>
+
+                        <!-- Facebook -->
+                        <button class="share-btn facebook" id="shareFacebook" title="Facebook">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073Z"/>
+                            </svg>
+                            Facebook
+                        </button>
+                    </div>
+
+                    <!-- Copy link -->
+                    <div class="mt-6 p-4 bg-gray-100 rounded-lg">
+                        <p class="text-xs text-gray-600 mb-2">Lien direct :</p>
+                        <div class="flex gap-2">
+                            <input type="text" id="shareLink" readonly value="https://filmrestore.io/shared/xxx" 
+                                   class="flex-1 bg-white border border-gray-300 rounded px-3 py-2 text-sm font-mono">
+                            <button class="btn-secondary" id="copyLink">Copier</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- New Restoration -->
+                <button class="w-full btn-secondary py-3" id="newRestorationBtn">
+                    Restaurer un autre film
+                </button>
+            </div>
+
+            <!-- Error State -->
+            <div id="errorState" class="hidden">
+                <div class="text-center mb-8">
+                    <div class="inline-block w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-6">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl font-display mb-2">Erreur du traitement</h3>
+                    <p class="text-gray-600 mb-6" id="errorMessage">Une erreur est survenue</p>
+                </div>
+
+                <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded mb-6">
+                    <p class="text-sm text-red-700 font-mono" id="errorDetails">-</p>
+                </div>
+
+                <button class="w-full btn-primary py-3" id="retryBtn">
+                    Réessayer
+                </button>
+            </div>
+        </section>
+
+        <!-- Features Section -->
+        <section id="features" class="mb-16">
+            <h3 class="text-4xl font-display text-center mb-12">Comment ça fonctionne</h3>
+            <div class="grid md:grid-cols-3 gap-6">
+                <div class="card-premium p-6 animate-fadeInUp stagger-1">
+                    <div class="inline-block w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mb-4">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ff6b35" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                    </div>
+                    <h4 class="font-semibold text-lg mb-2">Upload sécurisé</h4>
+                    <p class="text-gray-600 text-sm">Déposez votre film Super 8. Chiffrement TLS en transit, suppression auto après 30j</p>
+                </div>
+
+                <div class="card-premium p-6 animate-fadeInUp stagger-2">
+                    <div class="inline-block w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mb-4">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ff6b35" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                            <polyline points="21 15 16 10 5 21"></polyline>
+                        </svg>
+                    </div>
+                    <h4 class="font-semibold text-lg mb-2">IA dernière génération</h4>
+                    <p class="text-gray-600 text-sm">RealESRGAN x4 upscaling + FSR3 post-processing sur GPU dédié</p>
+                </div>
+
+                <div class="card-premium p-6 animate-fadeInUp stagger-3">
+                    <div class="inline-block w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mb-4">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ff6b35" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                    </div>
+                    <h4 class="font-semibold text-lg mb-2">Partage multi-plateforme</h4>
+                    <p class="text-gray-600 text-sm">Téléchargez en 4K, partagez sur Drive, Mega ou réseaux sociaux</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAQ Section -->
+        <section id="faq" class="mb-16">
+            <h3 class="text-4xl font-display text-center mb-12">Questions fréquentes</h3>
+            <div class="space-y-4 max-w-2xl mx-auto">
+                <details class="card-premium p-6 cursor-pointer group">
+                    <summary class="font-semibold text-gray-800 flex items-center justify-between">
+                        Combien de temps ça prend ?
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="group-open:rotate-180 transition">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </summary>
+                    <p class="text-gray-600 text-sm mt-4">Environ 5-10 minutes par gigabyte selon la résolution. Un film Super 8 de 10 min = ~1-2GB = 5-20 min.</p>
+                </details>
+
+                <details class="card-premium p-6 cursor-pointer group">
+                    <summary class="font-semibold text-gray-800 flex items-center justify-between">
+                        Quels formats sont supportés ?
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="group-open:rotate-180 transition">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </summary>
+                    <p class="text-gray-600 text-sm mt-4">MP4, MOV, AVI, MKV. Sortie en H.264 MP4 4K optimisé pour streaming et partage.</p>
+                </details>
+
+                <details class="card-premium p-6 cursor-pointer group">
+                    <summary class="font-semibold text-gray-800 flex items-center justify-between">
+                        Mes données sont-elles sécurisées ?
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="group-open:rotate-180 transition">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </summary>
+                    <p class="text-gray-600 text-sm mt-4">Oui. Chiffrement TLS en transit, stockage sur serveur sécurisé, suppression automatique après 30 jours. Aucun partage avec tiers.</p>
+                </details>
+
+                <details class="card-premium p-6 cursor-pointer group">
+                    <summary class="font-semibold text-gray-800 flex items-center justify-between">
+                        Puis-je fermer mon navigateur pendant le traitement ?
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="group-open:rotate-180 transition">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </summary>
+                    <p class="text-gray-600 text-sm mt-4">Oui ! Utilisez votre Job ID pour vérifier le statut ultérieurement via notre API publique.</p>
+                </details>
+            </div>
+        </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 mt-16 py-8">
+        <div class="max-w-6xl mx-auto px-4 text-center text-sm text-gray-600">
+            <p>© 2026 FilmRestore • Restauration vidéo IA • <a href="#" class="text-orange-600 hover:text-orange-700">Conditions</a> • <a href="#" class="text-orange-600 hover:text-orange-700">Confidentialité</a></p>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // === State ===
+        const state = {
+            currentJobId: null,
+            isProcessing: false,
+            pollInterval: null,
+            selectedFile: null,
+            startTime: null,
+            frameStartTime: 0,
+        };
+
+        // === Elements ===
+        const els = {
+            uploadZone: document.getElementById('uploadZone'),
+            fileInput: document.getElementById('fileInput'),
+            uploadForm: document.getElementById('uploadForm'),
+            processingState: document.getElementById('processingState'),
+            completedState: document.getElementById('completedState'),
+            errorState: document.getElementById('errorState'),
+            fileInfo: document.getElementById('fileInfo'),
+            fileName: document.getElementById('fileName'),
+            fileSize: document.getElementById('fileSize'),
+            submitBtn: document.getElementById('submitBtn'),
+            clearFile: document.getElementById('clearFile'),
+            enableFsr3: document.getElementById('enableFsr3'),
+            scheduleNightly: document.getElementById('scheduleNightly'),
+            // Processing
+            progressBar: document.getElementById('progressBar'),
+            progressLabel: document.getElementById('progressLabel'),
+            processingMessage: document.getElementById('processingMessage'),
+            timeRemaining: document.getElementById('timeRemaining'),
+            framesProcessed: document.getElementById('framesProcessed'),
+            totalFrames: document.getElementById('totalFrames'),
+            speedFps: document.getElementById('speedFps'),
+            jobIdDisplay: document.getElementById('jobIdDisplay'),
+            copyJobId: document.getElementById('copyJobId'),
+            // Download & Share
+            downloadBtn: document.getElementById('downloadBtn'),
+            shareDrive: document.getElementById('shareDrive'),
+            shareMega: document.getElementById('shareMega'),
+            shareTwitter: document.getElementById('shareTwitter'),
+            shareFacebook: document.getElementById('shareFacebook'),
+            shareLink: document.getElementById('shareLink'),
+            copyLink: document.getElementById('copyLink'),
+            newRestorationBtn: document.getElementById('newRestorationBtn'),
+            retryBtn: document.getElementById('retryBtn'),
+            errorMessage: document.getElementById('errorMessage'),
+            errorDetails: document.getElementById('errorDetails'),
+        };
+
+        // === Upload Handlers ===
+        els.uploadZone.addEventListener('click', () => els.fileInput.click());
+        
+        els.fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                selectFile(e.target.files[0]);
+            }
+        });
+
+        els.uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            els.uploadZone.classList.add('active');
+        });
+
+        els.uploadZone.addEventListener('dragleave', () => {
+            els.uploadZone.classList.remove('active');
+        });
+
+        els.uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            els.uploadZone.classList.remove('active');
+            if (e.dataTransfer.files.length > 0) {
+                selectFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        function selectFile(file) {
+            // Validate
+            if (!file.type.startsWith('video/')) {
+                alert('Sélectionnez un fichier vidéo');
+                return;
+            }
+
+            state.selectedFile = file;
+            els.fileName.textContent = file.name;
+            els.fileSize.textContent = formatFileSize(file.size);
+            els.fileInfo.classList.remove('hidden');
+            els.submitBtn.style.display = 'block';
+            els.uploadZone.style.display = 'none';
+        }
+
+        els.clearFile.addEventListener('click', () => {
+            state.selectedFile = null;
+            els.fileInput.value = '';
+            els.fileInfo.classList.add('hidden');
+            els.submitBtn.style.display = 'none';
+            els.uploadZone.style.display = 'block';
+        });
+
+        // === Submit Handler ===
+        els.submitBtn.addEventListener('click', async () => {
+            if (!state.selectedFile) return;
+
+            const formData = new FormData();
+            formData.append('file', state.selectedFile);
+            formData.append('enableFsr3', els.enableFsr3.checked);
+            formData.append('scheduleNightly', els.scheduleNightly.checked);
+
+            try {
+                els.submitBtn.disabled = true;
+                const response = await fetch('/api/restore/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Upload failed');
+                }
+
+                state.currentJobId = data.jobId;
+                state.isProcessing = true;
+                state.startTime = Date.now();
+                state.frameStartTime = Date.now();
+
+                showProcessingState();
+                els.jobIdDisplay.textContent = state.currentJobId;
+
+                // Poll for updates
+                pollJobStatus();
+                state.pollInterval = setInterval(pollJobStatus, 2000);
+
+            } catch (error) {
+                showErrorState('Upload échoué', error.message);
+            } finally {
+                els.submitBtn.disabled = false;
+            }
+        });
+
+        // === Status Polling ===
+        async function pollJobStatus() {
+            try {
+                const response = await fetch(`/api/restore/status/${state.currentJobId}`);
+                const data = await response.json();
+
+                // Update UI
+                updateProcessingUI(data);
+
+                // Check if done
+                if (data.status === 'COMPLETED') {
+                    clearInterval(state.pollInterval);
+                    showCompletedState();
+                } else if (data.status === 'FAILED') {
+                    clearInterval(state.pollInterval);
+                    showErrorState('Traitement échoué', data.errorMessage);
+                }
+
+            } catch (error) {
+                console.error('Poll error:', error);
+            }
+        }
+
+        function updateProcessingUI(data) {
+            const progress = data.progress || 0;
+            els.progressBar.style.width = progress + '%';
+            els.progressLabel.textContent = progress + '%';
+            els.framesProcessed.textContent = data.processedFrames || 0;
+            els.totalFrames.textContent = data.totalFrames || '-';
+
+            // Calc speed
+            if (data.processedFrames > 0) {
+                const elapsedMs = Date.now() - state.frameStartTime;
+                const fps = (data.processedFrames / elapsedMs) * 1000;
+                els.speedFps.textContent = fps.toFixed(1);
+            }
+
+            // ETA
+            if (data.estimatedTimeRemaining) {
+                els.timeRemaining.textContent = formatSeconds(data.estimatedTimeRemaining);
+            }
+        }
+
+        // === State Display ===
+        function showProcessingState() {
+            els.uploadForm.classList.add('hidden');
+            els.processingState.classList.remove('hidden');
+            els.completedState.classList.add('hidden');
+            els.errorState.classList.add('hidden');
+        }
+
+        function showCompletedState() {
+            els.uploadForm.classList.add('hidden');
+            els.processingState.classList.add('hidden');
+            els.completedState.classList.remove('hidden');
+            els.errorState.classList.add('hidden');
+
+            // Set share link
+            els.shareLink.value = `https://filmrestore.io/shared/${state.currentJobId}`;
+        }
+
+        function showErrorState(message, details) {
+            els.uploadForm.classList.add('hidden');
+            els.processingState.classList.add('hidden');
+            els.completedState.classList.add('hidden');
+            els.errorState.classList.remove('hidden');
+            els.errorMessage.textContent = message;
+            els.errorDetails.textContent = details;
+        }
+
+        // === Download & Share ===
+        els.downloadBtn.addEventListener('click', () => {
+            window.location.href = `/api/restore/download/${state.currentJobId}`;
+        });
+
+        els.shareDrive.addEventListener('click', () => {
+            const fileId = 'FILE_ID_' + state.currentJobId;
+            window.open(`https://drive.google.com/uc?id=${fileId}`, '_blank');
+        });
+
+        els.shareMega.addEventListener('click', () => {
+            window.open(`https://mega.nz/folder/${state.currentJobId}`, '_blank');
+        });
+
+        els.shareTwitter.addEventListener('click', () => {
+            const text = `J'ai restauré mon film Super 8 avec FilmRestore! 🎬 Upscaling 4× + IA`;
+            const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(els.shareLink.value)}`;
+            window.open(url, '_blank');
+        });
+
+        els.shareFacebook.addEventListener('click', () => {
+            window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(els.shareLink.value)}`, '_blank');
+        });
+
+        els.copyLink.addEventListener('click', () => {
+            els.shareLink.select();
+            document.execCommand('copy');
+            els.copyLink.textContent = '✓ Copié';
+            setTimeout(() => { els.copyLink.textContent = 'Copier'; }, 2000);
+        });
+
+        els.copyJobId.addEventListener('click', () => {
+            els.jobIdDisplay.select();
+            document.execCommand('copy');
+            els.copyJobId.textContent = '✓ Copié';
+            setTimeout(() => { els.copyJobId.textContent = 'Copier'; }, 2000);
+        });
+
+        els.newRestorationBtn.addEventListener('click', () => {
+            state.currentJobId = null;
+            state.isProcessing = false;
+            els.fileInput.value = '';
+            els.fileInfo.classList.add('hidden');
+            els.uploadForm.classList.remove('hidden');
+            els.completedState.classList.add('hidden');
+        });
+
+        els.retryBtn.addEventListener('click', () => {
+            els.uploadForm.classList.remove('hidden');
+            els.errorState.classList.add('hidden');
+            state.currentJobId = null;
+        });
+
+        // === Utilities ===
+        function formatFileSize(bytes) {
+            const units = ['B', 'KB', 'MB', 'GB'];
+            let size = bytes;
+            let unitIdx = 0;
+            while (size >= 1024 && unitIdx < units.length - 1) {
+                size /= 1024;
+                unitIdx++;
+            }
+            return `${size.toFixed(1)} ${units[unitIdx]}`;
+        }
+
+        function formatSeconds(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // === Init ===
+        console.log('FilmRestore UI ready');
+    </script>
+</body>
+</html>

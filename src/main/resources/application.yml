@@ -1,0 +1,171 @@
+spring:
+  application:
+    name: video-restoration
+  
+  # ============================================
+  # JPA / Hibernate
+  # ============================================
+  jpa:
+    database: POSTGRESQL
+    hibernate:
+      ddl-auto: validate  # En prod: validate (ne pas auto-create)
+      jdbc:
+        batch_size: 20
+      order_inserts: true
+      order_updates: true
+    show-sql: false
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 20
+        fetch_size: 50
+        order_inserts: true
+        order_updates: true
+  
+  # ============================================
+  # Datasource PostgreSQL
+  # ============================================
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/restoration}
+    username: ${SPRING_DATASOURCE_USERNAME:restoration}
+    password: ${SPRING_DATASOURCE_PASSWORD:password}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  
+  # ============================================
+  # Redis (Queue + Cache)
+  # ============================================
+  redis:
+    host: ${SPRING_REDIS_HOST:localhost}
+    port: ${SPRING_REDIS_PORT:6379}
+    database: ${SPRING_REDIS_DATABASE:0}
+    timeout: 2000ms
+    jedis:
+      pool:
+        max-active: 20
+        max-idle: 10
+        min-idle: 5
+  
+  # ============================================
+  # Multipart (File Upload)
+  # ============================================
+  servlet:
+    multipart:
+      max-file-size: 2GB
+      max-request-size: 2GB
+      enabled: true
+  
+  # ============================================
+  # Web & Server
+  # ============================================
+  web:
+    cors:
+      allowed-origins: "*"
+      allowed-methods: GET,POST,PUT,DELETE,OPTIONS
+      allowed-headers: "*"
+      max-age: 3600
+  
+  server:
+    port: 8080
+    shutdown: graceful
+    servlet:
+      context-path: /
+    tomcat:
+      max-http-post-size: 2147483647  # 2GB
+      max-connections: 200
+      threads:
+        max: 200
+        min-spare: 10
+      accept-count: 100
+
+# ============================================
+# Logging
+# ============================================
+logging:
+  level:
+    root: INFO
+    org.springframework: INFO
+    org.springframework.web: DEBUG
+    org.hibernate: WARN
+    fr.restoration: DEBUG
+  file:
+    name: /var/log/restoration/application.log
+    max-size: 100MB
+    max-history: 10
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# ============================================
+# Management (Actuator)
+# ============================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+
+# ============================================
+# Application Custom
+# ============================================
+app:
+  # Chemins fichiers
+  upload:
+    directory: ${UPLOAD_DIR:/mnt/data/input}
+    max-size-mb: ${MAX_UPLOAD_SIZE_MB:2048}
+  
+  output:
+    directory: ${OUTPUT_DIR:/mnt/data/output}
+  
+  cache:
+    directory: ${CACHE_DIR:/mnt/data/cache}
+  
+  # Worker Python
+  worker:
+    url: ${WORKER_URL:http://localhost:8888}
+    timeout-seconds: ${WORKER_TIMEOUT:3600}
+    max-concurrent-jobs: 2
+    
+    # Retry policy
+    retry:
+      max-attempts: 3
+      delay-ms: 5000
+  
+  # FSR3 Post-processing
+  fsr3:
+    enabled: true
+    sharpness: 1.15
+    contrast-boost: 1.08
+  
+  # Nettoyage automatique
+  cleanup:
+    enabled: true
+    schedule-cron: "0 2 * * 0"  # Dimanche 02:00
+    retention-days: 30
+    delete-source-after-days: 7
+  
+  # Batch nocturne
+  batch:
+    enabled: true
+    start-hour: 23  # 23:00
+    end-hour: 6     # 06:00
+    schedule-cron: "0 23 * * *"  # Chaque jour 23:00
+  
+  # Monitoring
+  monitoring:
+    collect-metrics: true
+    export-prometheus: true
+    dashboard-url: "http://localhost:8080"

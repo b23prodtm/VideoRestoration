@@ -1,0 +1,172 @@
+version: '3.9'
+
+services:
+  # ============================================
+  # 🌐 Tomcat/Spring Boot (API REST)
+  # ============================================
+  tomcat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: final
+    image: restoration:latest
+    container_name: video-restoration-tomcat
+    
+    ports:
+      - "8080:8080"    # API REST
+      - "8888:8888"    # Worker FastAPI (si dans même container)
+    
+    environment:
+      # Java
+      JAVA_OPTS: "-Xmx3g -XX:+UseG1GC -XX:MaxGCPauseMillis=200"
+      
+      # Spring Boot
+      SPRING_APPLICATION_NAME: "video-restoration"
+      SPRING_PROFILES_ACTIVE: "prod"
+      
+      # Database
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/restoration"
+      SPRING_DATASOURCE_USERNAME: "restoration"
+      SPRING_DATASOURCE_PASSWORD: "secure_restoration_password_123"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: "validate"
+      
+      # Redis (queue)
+      SPRING_REDIS_HOST: "redis"
+      SPRING_REDIS_PORT: "6379"
+      SPRING_REDIS_DATABASE: "0"
+      
+      # Worker Python (endpoint)
+      WORKER_URL: "http://localhost:8888"
+      WORKER_TIMEOUT: "3600"  # 1h timeout
+      
+      # Chemins fichiers
+      UPLOAD_DIR: "/mnt/data/input"
+      OUTPUT_DIR: "/mnt/data/output"
+      CACHE_DIR: "/mnt/data/cache"
+      
+      # Logs
+      LOGGING_LEVEL_ROOT: "INFO"
+      LOGGING_LEVEL_FR_RESTORATION: "DEBUG"
+      
+    volumes:
+      # Données persistantes
+      - ./data/input:/mnt/data/input
+      - ./data/output:/mnt/data/output
+      - ./data/cache:/mnt/data/cache
+      - ./logs/tomcat:/var/log/restoration
+      
+      # Modèles (optionnel, sinon auto-download)
+      - ./models:/app/models:ro
+    
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    
+    networks:
+      - restoration-net
+    
+    restart: unless-stopped
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ============================================
+  # 🗄️ PostgreSQL (métadonnées + job state)
+  # ============================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: video-restoration-postgres
+    
+    environment:
+      POSTGRES_DB: "restoration"
+      POSTGRES_USER: "restoration"
+      POSTGRES_PASSWORD: "secure_restoration_password_123"
+      POSTGRES_INITDB_ARGS: "-c shared_buffers=256MB -c effective_cache_size=1GB"
+    
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    
+    networks:
+      - restoration-net
+    
+    restart: unless-stopped
+    
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U restoration"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================
+  # 🔴 Redis (queue jobs + pubsub progress)
+  # ============================================
+  redis:
+    image: redis:7-alpine
+    container_name: video-restoration-redis
+    
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    
+    ports:
+      - "6379:6379"  # Accès local (optionnel)
+    
+    volumes:
+      - ./data/redis:/data
+    
+    networks:
+      - restoration-net
+    
+    restart: unless-stopped
+    
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================
+  # 🧹 Maintenance (nettoyage hebdo)
+  # ============================================
+  cleanup:
+    image: restoration:latest
+    container_name: video-restoration-cleanup
+    
+    environment:
+      SPRING_PROFILES_ACTIVE: "cleanup"
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/restoration"
+      SPRING_DATASOURCE_USERNAME: "restoration"
+      SPRING_DATASOURCE_PASSWORD: "secure_restoration_password_123"
+    
+    volumes:
+      - ./data/output:/mnt/data/output
+      - ./data/cache:/mnt/data/cache
+      - ./logs:/var/log/restoration
+    
+    depends_on:
+      - postgres
+    
+    networks:
+      - restoration-net
+    
+    # Lancer chaque semaine (exemple: lundi 02:00)
+    # Requis: docker-compose avec cron ou systemd timer
+    restart: "no"
+
+networks:
+  restoration-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+
+volumes:
+  postgres-data:
+    driver: local
+  redis-data:
+    driver: local
